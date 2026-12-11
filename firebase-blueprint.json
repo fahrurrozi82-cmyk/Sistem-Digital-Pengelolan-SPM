@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "FiscalYearsConfig": {
+      "title": "FiscalYearsConfig",
+      "description": "Daftar Tahun Anggaran yang aktif dan dikelola secara berkelanjutan.",
+      "type": "object",
+      "properties": {
+        "years": {
+          "type": "array",
+          "description": "Daftar tahun anggaran (bilangan bulat, contoh [2026, 2027])."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "years",
+        "updatedAt",
+        "updatedByUid",
+        "updatedByEmail"
+      ]
+    },
+    "SpreadsheetSource": {
+      "title": "SpreadsheetSource",
+      "description": "Metadata konfigurasi sumber spreadsheet SPM aktif per Tahun Anggaran.",
+      "type": "object",
+      "properties": {
+        "fiscalYear": {
+          "type": "integer"
+        },
+        "sourceName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["default", "google_sheets", "csv_upload"]
+        },
+        "spreadsheetUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "totalRecords": {
+          "type": "integer"
+        },
+        "totalChunks": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "sourceName",
+        "sourceType",
+        "totalRecords",
+        "totalChunks",
+        "version",
+        "updatedAt",
+        "updatedByUid",
+        "updatedByEmail"
+      ]
+    },
+    "SpmChunk": {
+      "title": "SpmChunk",
+      "description": "Batch data SPM per Tahun Anggaran (maksimal 200 record per dokumen).",
+      "type": "object",
+      "properties": {
+        "chunkIndex": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "chunkIndex",
+        "version",
+        "records",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Pengguna dengan hak akses Administrator untuk memperbarui data dan sumber spreadsheet.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "addedByUid": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "addedAt",
+        "addedByUid"
+      ]
+    }
+  },
+  "firestore": {
+    "/app_config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/SpreadsheetSource"
+      },
+      "description": "Konfigurasi daftar tahun anggaran (fiscal_years) dan sumber spreadsheet aktif per tahun anggaran (spreadsheet_source untuk 2026 atau spreadsheet_source_{YYYY})."
+    },
+    "/spm_chunks/{chunkId}": {
+      "schema": {
+        "$ref": "#/entities/SpmChunk"
+      },
+      "description": "Batch array record SPM per tahun anggaran (chunk_{N} untuk 2026 atau y{YYYY}_chunk_{N}) yang diperbarui oleh Administrator dan dapat dibaca oleh Umum."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Koleksi admin dinonaktifkan; hanya fahrurrozi82@gmail.com yang menjadi Administrator tunggal."
+    }
+  }
+}

@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net - Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSpreadsheetSourceConfigId(configId) {
+      return configId == 'spreadsheet_source' || configId.matches('^spreadsheet_source_20[0-9]{2}$');
+    }
+
+    function isChunkDocId(chunkId) {
+      return chunkId.matches('^(y20[0-9]{2}_)?chunk_[0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'fahrurrozi82@gmail.com';
+    }
+
+    function isValidFiscalYears(data) {
+      return data.keys().hasAll([
+        'years', 'updatedAt', 'updatedByUid', 'updatedByEmail'
+      ]) &&
+      data.keys().hasOnly([
+        'years', 'updatedAt', 'updatedByUid', 'updatedByEmail'
+      ]) &&
+      data.years is list &&
+      data.years.size() >= 1 &&
+      data.years.size() <= 50 &&
+      data.years[0] is int &&
+      data.years[0] >= 2000 &&
+      data.years[0] <= 2099 &&
+      data.updatedAt is timestamp &&
+      data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128 &&
+      data.updatedByEmail is string && data.updatedByEmail.size() >= 3 && data.updatedByEmail.size() <= 200;
+    }
+
+    function isValidSpreadsheetSource(data) {
+      return data.keys().hasAll([
+        'sourceName', 'sourceType', 'spreadsheetUrl', 'totalRecords',
+        'totalChunks', 'version', 'updatedAt', 'updatedByUid', 'updatedByEmail'
+      ]) &&
+      data.keys().hasOnly([
+        'fiscalYear', 'sourceName', 'sourceType', 'spreadsheetUrl', 'totalRecords',
+        'totalChunks', 'version', 'updatedAt', 'updatedByUid', 'updatedByEmail', 'updatedByName'
+      ]) &&
+      (!('fiscalYear' in data) || (data.fiscalYear is int && data.fiscalYear >= 2000 && data.fiscalYear <= 2099)) &&
+      data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 200 &&
+      data.sourceType in ['default', 'google_sheets', 'csv_upload'] &&
+      data.spreadsheetUrl is string && data.spreadsheetUrl.size() <= 1000 &&
+      data.totalRecords is int && data.totalRecords >= 0 && data.totalRecords <= 100000 &&
+      data.totalChunks is int && data.totalChunks >= 0 && data.totalChunks <= 500 &&
+      data.version is int && data.version >= 1 &&
+      data.updatedAt is timestamp &&
+      data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128 &&
+      data.updatedByEmail is string && data.updatedByEmail.size() >= 3 && data.updatedByEmail.size() <= 200 &&
+      (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 200));
+    }
+
+    function isValidSpmChunk(data) {
+      return data.keys().hasAll([
+        'chunkIndex', 'version', 'records', 'updatedAt', 'updatedByUid'
+      ]) &&
+      data.keys().hasOnly([
+        'chunkIndex', 'version', 'records', 'updatedAt', 'updatedByUid'
+      ]) &&
+      data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 500 &&
+      data.version is int && data.version >= 1 &&
+      data.records is list && data.records.size() <= 200 &&
+      (data.records.size() == 0 || data.records[0] is map) &&
+      data.updatedAt is timestamp &&
+      data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128;
+    }
+
+    // Konfigurasi Daftar Tahun Anggaran & Sumber Spreadsheet Aktif per Tahun Anggaran
+    match /app_config/{configId} {
+      allow get: if isValidId(configId) && (
+        configId == 'fiscal_years' || isSpreadsheetSourceConfigId(configId)
+      );
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(configId) &&
+        incoming().updatedAt == request.time && (
+          (configId == 'fiscal_years' && isValidFiscalYears(incoming())) ||
+          (isSpreadsheetSourceConfigId(configId) && isValidSpreadsheetSource(incoming()))
+        );
+      allow update: if isAdmin() &&
+        isValidId(configId) &&
+        incoming().updatedAt == request.time && (
+          (
+            configId == 'fiscal_years' &&
+            isValidFiscalYears(incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'years', 'updatedAt', 'updatedByUid', 'updatedByEmail'
+            ])
+          ) ||
+          (
+            isSpreadsheetSourceConfigId(configId) &&
+            isValidSpreadsheetSource(incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fiscalYear', 'sourceName', 'sourceType', 'spreadsheetUrl', 'totalRecords',
+              'totalChunks', 'version', 'updatedAt', 'updatedByUid', 'updatedByEmail', 'updatedByName'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Batch Data SPM per Tahun Anggaran (chunk_{N} atau y{YYYY}_chunk_{N})
+    match /spm_chunks/{chunkId} {
+      allow get: if isValidId(chunkId) && isChunkDocId(chunkId);
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(chunkId) &&
+        isChunkDocId(chunkId) &&
+        isValidSpmChunk(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(chunkId) &&
+        isChunkDocId(chunkId) &&
+        isValidSpmChunk(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'chunkIndex', 'version', 'records', 'updatedAt', 'updatedByUid'
+        ]);
+      allow delete: if isAdmin() &&
+        isValidId(chunkId) &&
+        isChunkDocId(chunkId);
+    }
+
+    // Koleksi admins dinonaktifkan karena hanya fahrurrozi82@gmail.com yang menjadi Administrator tunggal
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+  }
+}

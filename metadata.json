@@ -1,0 +1,8 @@
+{
+  "name": "Remix Pengelolaan SPM - Satuan Kerja Percontohan",
+  "description": "Sistem Pengelolaan Surat Perintah Membayar (SPM) dengan arsip digital SPJ, tracking SP2D, dan manajemen dokumen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
