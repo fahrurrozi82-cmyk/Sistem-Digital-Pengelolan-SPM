@@ -83,3 +83,9 @@ export interface SpmSummaryStats {
   countRekapLengkap: number;
   countSp2dConfirmed: number;
 }
+
+export interface InstitutionSettings {
+  namaSatker: string;
+  kodeSatker: string;
+  kppn: string;
+}

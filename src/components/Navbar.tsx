@@ -8,7 +8,9 @@ import {
   Lock,
   UserCheck,
   Calendar,
+  Building2,
 } from 'lucide-react';
+import { InstitutionSettings } from '../types/spm';
 
 interface NavbarProps {
   totalRecords: number;
@@ -22,6 +24,8 @@ interface NavbarProps {
   onExportCsv: () => void;
   onOpenSpreadsheetSource: () => void;
   onOpenAdminLogin: () => void;
+  institutionSettings: InstitutionSettings;
+  onOpenInstitutionSettings: () => void;
 }
 
 const ADD_YEAR_OPTION = '__ADD_YEAR__';
@@ -37,6 +41,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onExportCsv,
   onOpenSpreadsheetSource,
   onOpenAdminLogin,
+  institutionSettings,
+  onOpenInstitutionSettings,
 }) => {
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
@@ -75,14 +81,25 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </select>
                 </div>
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-500 font-medium leading-snug mt-0.5">
-                Satuan Kerja Percontohan &bull; Satker 123456 &bull; KPPN 000
+              <p className="text-[11px] sm:text-xs text-slate-500 font-medium leading-snug mt-0.5 truncate max-w-[420px]" title={`${institutionSettings.namaSatker} • Satker ${institutionSettings.kodeSatker} • ${institutionSettings.kppn}`}>
+                {institutionSettings.namaSatker} &bull; Satker {institutionSettings.kodeSatker} &bull; {institutionSettings.kppn}
               </p>
             </div>
           </div>
 
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end">
+            {isAdmin && (
+              <button
+                onClick={onOpenInstitutionSettings}
+                title="Atur Nama Satker, Kode Satker & KPPN"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Building2 className="w-4 h-4 text-blue-700 shrink-0" />
+                <span>Pengaturan Instansi</span>
+              </button>
+            )}
+
             {isAdmin && (
               <button
                 onClick={onOpenSpreadsheetSource}

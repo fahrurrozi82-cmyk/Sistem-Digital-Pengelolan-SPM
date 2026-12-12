@@ -1,5 +1,5 @@
 import initialData from '../data/initialSpmData.json';
-import { SpmRecord, UploadedSpjFile } from '../types/spm';
+import { SpmRecord, UploadedSpjFile, InstitutionSettings } from '../types/spm';
 
 export const DEFAULT_FISCAL_YEAR = 2026;
 const FISCAL_YEARS_KEY = 'spm_fiscal_years_v1';
@@ -588,4 +588,35 @@ export function exportSpmToCsv(
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+}
+
+const INSTITUTION_SETTINGS_KEY = 'app_institution_settings_v1';
+
+export function loadInstitutionSettings(): InstitutionSettings {
+  try {
+    const raw = localStorage.getItem(INSTITUTION_SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        namaSatker: parsed.namaSatker || 'SATUAN KERJA PERCONTOHAN',
+        kodeSatker: parsed.kodeSatker || '123456',
+        kppn: parsed.kppn || '000 - KPPN PERCONTOHAN',
+      };
+    }
+  } catch (e) {
+    console.warn('Failed to load institution settings:', e);
+  }
+  return {
+    namaSatker: 'SATUAN KERJA PERCONTOHAN',
+    kodeSatker: '123456',
+    kppn: '000 - KPPN PERCONTOHAN',
+  };
+}
+
+export function saveInstitutionSettings(settings: InstitutionSettings): void {
+  try {
+    localStorage.setItem(INSTITUTION_SETTINGS_KEY, JSON.stringify(settings));
+  } catch (e) {
+    console.warn('Failed to save institution settings:', e);
+  }
 }

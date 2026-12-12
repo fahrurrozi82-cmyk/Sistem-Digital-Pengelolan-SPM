@@ -38,7 +38,7 @@ export const SpmFilterBar: React.FC<SpmFilterBarProps> = ({
             type="text"
             value={filter.searchQuery}
             onChange={(e) => onChangeFilter({ ...filter, searchQuery: e.target.value })}
-            placeholder="Cari No SPM, No SP2D, uraian kegiatan, atau nama PPK..."
+            placeholder="Cari No SPM, SP2D, atau uraian..."
             className="w-full pl-9 pr-8 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
           />
           {filter.searchQuery && (
@@ -77,7 +77,7 @@ export const SpmFilterBar: React.FC<SpmFilterBarProps> = ({
             onChange={(e) => onChangeFilter({ ...filter, bulan: e.target.value })}
             className="w-full py-2 px-3 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 cursor-pointer"
           >
-            <option value="all">Semua Bulan ({fiscalYear})</option>
+            <option value="all">Semua Bulan</option>
             <option value="01">Januari {fiscalYear}</option>
             <option value="02">Februari {fiscalYear}</option>
             <option value="03">Maret {fiscalYear}</option>

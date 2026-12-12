@@ -13,7 +13,7 @@ import { SpmRekapModal } from './components/SpmRekapModal';
 import { AdminAuthModal } from './components/AdminAuthModal';
 import { SpreadsheetSourceModal } from './components/SpreadsheetSourceModal';
 import { FiscalYearModal } from './components/FiscalYearModal';
-import { SpmRecord, SpmFilterState, SpmSummaryStats } from './types/spm';
+import { SpmRecord, SpmFilterState, SpmSummaryStats, InstitutionSettings } from './types/spm';
 import {
   loadSpmRecords,
   saveSpmRecords,
@@ -27,7 +27,10 @@ import {
   loadActiveFiscalYear,
   saveActiveFiscalYear,
   normalizeFiscalYears,
+  loadInstitutionSettings,
+  saveInstitutionSettings,
 } from './services/spmStorage';
+import { InstitutionSettingsModal } from './components/InstitutionSettingsModal';
 import {
   checkUserIsAdmin,
   loadSpreadsheetFromFirestore,
@@ -64,6 +67,14 @@ export default function App() {
   const [records, setRecords] = useState<SpmRecord[]>([]);
   const [sourceConfig, setSourceConfig] = useState<SpreadsheetSourceConfig | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [institutionSettings, setInstitutionSettings] = useState<InstitutionSettings>(() => loadInstitutionSettings());
+  const [isInstitutionModalOpen, setIsInstitutionModalOpen] = useState(false);
+
+  const handleSaveInstitutionSettings = (newSettings: InstitutionSettings) => {
+    saveInstitutionSettings(newSettings);
+    setInstitutionSettings(newSettings);
+    showToast('Pengaturan identitas instansi berhasil disimpan.');
+  };
 
   // Auth & RBAC state (Firebase Auth + SI-PANTAU AUTH_SYNC in embed mode)
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -641,6 +652,8 @@ export default function App() {
             effectiveIsAdmin ? setIsSourceModalOpen(true) : setIsAdminModalOpen(true)
           }
           onOpenAdminLogin={() => setIsAdminModalOpen(true)}
+          institutionSettings={institutionSettings}
+          onOpenInstitutionSettings={() => setIsInstitutionModalOpen(true)}
         />
       )}
 
@@ -823,14 +836,23 @@ export default function App() {
         <footer className="mt-auto border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
           <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
             <p>
-              Sistem Informasi Pengelolaan SPM &amp; Arsip Digital SPJ TA {fiscalYear} &bull; Satuan Kerja Percontohan • Satker 123456
+              Sistem Informasi Pengelolaan SPM &amp; Arsip Digital SPJ TA {fiscalYear} &bull; {institutionSettings.namaSatker} &bull; Satker {institutionSettings.kodeSatker}
             </p>
             <p className="font-mono text-[11px] text-slate-400">
-              Total {records.length} Arsip SPM (TA {fiscalYear}) &bull; KPPN 000
+              Total {records.length} Arsip SPM (TA {fiscalYear}) &bull; {institutionSettings.kppn}
             </p>
           </div>
         </footer>
       )}
+
+      {/* Modals & Drawers */}
+      <InstitutionSettingsModal
+        isOpen={isInstitutionModalOpen}
+        onClose={() => setIsInstitutionModalOpen(false)}
+        currentSettings={institutionSettings}
+        fiscalYear={fiscalYear}
+        onSave={handleSaveInstitutionSettings}
+      />
 
       {/* Modals & Drawers */}
       <FiscalYearModal
